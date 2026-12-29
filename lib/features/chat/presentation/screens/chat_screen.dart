@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:leo_ai_assistant/core/constants/app_constants.dart';
 import 'package:leo_ai_assistant/core/router/app_router.dart';
 import 'package:leo_ai_assistant/core/utils/date_formatter.dart';
+import 'package:leo_ai_assistant/features/chat/domain/entities/chat_message.dart';
 import 'package:leo_ai_assistant/features/chat/presentation/controllers/chat_controller.dart';
 import 'package:leo_ai_assistant/features/chat/presentation/widgets/chat_input_bar.dart';
 import 'package:leo_ai_assistant/features/chat/presentation/widgets/conversation_history_sheet.dart';
@@ -10,6 +11,7 @@ import 'package:leo_ai_assistant/features/chat/presentation/widgets/leo_avatar.d
 import 'package:leo_ai_assistant/features/chat/presentation/widgets/message_bubble.dart';
 import 'package:leo_ai_assistant/features/chat/presentation/widgets/typing_indicator.dart';
 import 'package:leo_ai_assistant/features/settings/presentation/controllers/settings_controller.dart';
+import 'package:leo_ai_assistant/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Primary chat experience with Leo, supporting thread history, quick prompts,
@@ -66,14 +68,32 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final chatState = ref.watch(chatControllerProvider);
     final settings = ref.watch(settingsControllerProvider);
     final messages = chatState.activeMessages;
+    final isStreamingBubble =
+        messages.isNotEmpty &&
+        !messages.last.isUser &&
+        messages.last.status == MessageStatus.streaming;
+    final showTypingIndicator = chatState.isGenerating && !isStreamingBubble;
 
     ref.listen<int>(
       chatControllerProvider.select((state) => state.activeMessages.length),
       (previous, next) {
         if (next > (previous ?? 0)) {
+          _scrollToBottom();
+        }
+      },
+    );
+    ref.listen<int>(
+      chatControllerProvider.select(
+        (state) => state.activeMessages.isEmpty
+            ? 0
+            : state.activeMessages.last.content.length,
+      ),
+      (previous, next) {
+        if (isStreamingBubble && next > (previous ?? 0)) {
           _scrollToBottom();
         }
       },
@@ -90,7 +110,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text(AppConstants.assistantName),
+                  Text(l10n.appTitle),
                   Text(
                     settings.provider.label,
                     style: Theme.of(context).textTheme.labelSmall,
@@ -102,12 +122,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ),
         actions: <Widget>[
           IconButton(
-            tooltip: 'Conversation history',
+            tooltip: l10n.chatHistoryTooltip,
             onPressed: _openHistorySheet,
             icon: const Icon(Icons.history_rounded),
           ),
           IconButton(
-            tooltip: 'New chat',
+            tooltip: l10n.chatNewTooltip,
             onPressed: () {
               ref.read(chatControllerProvider.notifier).startNewConversation();
             },
@@ -134,8 +154,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       AppConstants.spaceMd,
                       AppConstants.spaceSm,
                     ),
-                    itemCount:
-                        messages.length + (chatState.isGenerating ? 1 : 0),
+                    itemCount: messages.length + (showTypingIndicator ? 1 : 0),
                     itemBuilder: (context, index) {
                       if (index == messages.length) {
                         return const Padding(
@@ -187,6 +206,7 @@ class _EmptyChatView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final greeting = DateFormatter.greetingForHour(DateTime.now().hour);
 
@@ -204,7 +224,7 @@ class _EmptyChatView extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'How can Leo help you stay focused today?',
+            l10n.chatSubtitle,
             style: theme.textTheme.bodyMedium,
             textAlign: TextAlign.center,
           ),
@@ -226,7 +246,7 @@ class _EmptyChatView extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'Active engine: $providerLabel',
+                  l10n.chatActiveEngine(providerLabel),
                   style: theme.textTheme.labelSmall,
                 ),
               ],
@@ -235,7 +255,7 @@ class _EmptyChatView extends StatelessWidget {
           const SizedBox(height: AppConstants.spaceLg),
           Align(
             alignment: Alignment.centerLeft,
-            child: Text('Try asking', style: theme.textTheme.labelMedium),
+            child: Text(l10n.chatTryAsking, style: theme.textTheme.labelMedium),
           ),
           const SizedBox(height: 10),
           for (final prompt in AppConstants.starterPrompts) ...<Widget>[

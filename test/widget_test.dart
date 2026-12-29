@@ -23,9 +23,14 @@ void main() {
         child: const LeoApp(),
       ),
     );
+    await tester.pump();
+    // Verify branded splash screen displays on cold start
+    expect(find.text('Your Private AI Assistant'), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
+
     await tester.pumpAndSettle();
 
-    // Verify onboarding opens on first launch
+    // Verify onboarding opens on first launch after splash completes
     expect(find.text('Meet Leo'), findsOneWidget);
 
     await tester.tap(find.text('Skip'));

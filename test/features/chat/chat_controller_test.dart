@@ -45,6 +45,32 @@ class _FailingAiService implements AiAssistantService {
   }
 }
 
+class _StreamingAiService implements StreamingAiAssistantService {
+  @override
+  Future<Result<AssistantReply>> generateReply({
+    required String prompt,
+    required AssistantContext context,
+  }) async {
+    return const Success<AssistantReply>(
+      AssistantReply(text: 'Hello stream!', providerLabel: 'TestStream'),
+    );
+  }
+
+  @override
+  Stream<Result<AssistantStreamEvent>> streamReply({
+    required String prompt,
+    required AssistantContext context,
+  }) async* {
+    yield const Success<AssistantStreamEvent>(AssistantStreamDelta('Hello '));
+    yield const Success<AssistantStreamEvent>(AssistantStreamDelta('stream!'));
+    yield const Success<AssistantStreamEvent>(
+      AssistantStreamCompleted(
+        AssistantReply(text: 'Hello stream!', providerLabel: 'TestStream'),
+      ),
+    );
+  }
+}
+
 void main() {
   ProviderContainer buildContainer({
     FakeLocalStorage? storage,
@@ -142,5 +168,21 @@ void main() {
         expect(container.read(chatControllerProvider).isGenerating, isFalse);
       },
     );
+
+    test('streams chunks progressively and finalizes reply', () async {
+      final container = buildContainer(customService: _StreamingAiService());
+      addTearDown(container.dispose);
+
+      await container
+          .read(chatControllerProvider.notifier)
+          .sendMessage('Stream test');
+
+      final chatState = container.read(chatControllerProvider);
+      expect(chatState.isGenerating, isFalse);
+      expect(chatState.activeMessages.length, 2);
+      expect(chatState.activeMessages.last.content, 'Hello stream!');
+      expect(chatState.activeMessages.last.status, MessageStatus.sent);
+      expect(chatState.activeMessages.last.providerLabel, 'TestStream');
+    });
   });
 }

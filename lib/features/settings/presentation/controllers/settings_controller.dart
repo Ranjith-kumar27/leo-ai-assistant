@@ -42,6 +42,14 @@ final class SettingsController extends Notifier<AssistantSettings> {
     return _persist(state.copyWith(autoCreateActions: enabled));
   }
 
+  Future<Result<void>> setLanguage(AppLanguage language) {
+    return _persist(state.copyWith(language: language));
+  }
+
+  Future<Result<void>> setStreamResponses(bool enabled) {
+    return _persist(state.copyWith(streamResponses: enabled));
+  }
+
   Future<Result<void>> updateModels({
     String? geminiModel,
     String? openAiModel,

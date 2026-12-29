@@ -6,11 +6,13 @@ import 'package:leo_ai_assistant/features/notes/presentation/screens/notes_scree
 import 'package:leo_ai_assistant/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:leo_ai_assistant/features/settings/presentation/controllers/settings_controller.dart';
 import 'package:leo_ai_assistant/features/settings/presentation/screens/settings_screen.dart';
+import 'package:leo_ai_assistant/features/splash/presentation/splash_screen.dart';
 import 'package:leo_ai_assistant/features/tasks/presentation/screens/tasks_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Named route paths shared across the app.
 abstract final class AppRoutes {
+  static const String splash = '/splash';
   static const String onboarding = '/onboarding';
   static const String chat = '/chat';
   static const String tasks = '/tasks';
@@ -34,12 +36,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     navigatorKey: rootNavigatorKey,
     refreshListenable: onboardingNotifier,
-    initialLocation: onboardingNotifier.value
-        ? AppRoutes.chat
-        : AppRoutes.onboarding,
+    initialLocation: AppRoutes.splash,
     redirect: (context, state) {
+      final location = state.matchedLocation;
+      if (location == AppRoutes.splash) {
+        return null;
+      }
       final hasCompleted = onboardingNotifier.value;
-      final isOnboarding = state.matchedLocation == AppRoutes.onboarding;
+      final isOnboarding = location == AppRoutes.onboarding;
       if (!hasCompleted && !isOnboarding) {
         return AppRoutes.onboarding;
       }
@@ -49,6 +53,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: <RouteBase>[
+      GoRoute(
+        path: AppRoutes.splash,
+        name: 'splash',
+        builder: (context, state) => const SplashScreen(),
+      ),
       GoRoute(
         path: AppRoutes.onboarding,
         name: 'onboarding',

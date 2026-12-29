@@ -160,11 +160,17 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) automati
 
 ## Roadmap
 
-- [ ] Streaming token-by-token responses for Gemini & OpenAI
+- [x] Streaming token-by-token responses for Gemini & OpenAI (with Settings toggle)
+- [x] Localization (`ARB` / `flutter_localizations` — English, Hindi, Spanish)
 - [ ] Voice input (speech-to-text) & spoken replies (text-to-speech)
 - [ ] Local push notifications for task due-date reminders
-- [ ] Encrypted cloud sync option (user opt-in)
-- [ ] Localization (`ARB` / `flutter_localizations`)
+- [ ] Encrypted cloud sync option (user opt-in; requires backend service)
+
+---
+
+## Release Signing (Android)
+
+Release builds in [`android/app/build.gradle.kts`](android/app/build.gradle.kts) automatically load signing credentials from `android/key.properties` (git-ignored) or from environment variables (`LEO_KEYSTORE_PATH`, `LEO_KEYSTORE_PASSWORD`, `LEO_KEY_ALIAS`, `LEO_KEY_PASSWORD`), falling back to debug signing for unsigned local/CI builds.
 
 ---
 

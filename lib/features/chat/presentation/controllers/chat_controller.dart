@@ -200,6 +200,123 @@ final class ChatController extends Notifier<ChatState> {
     );
 
     final service = ref.read(aiServiceResolverProvider)(settings.provider);
+    if (settings.streamResponses && service is StreamingAiAssistantService) {
+      final assistantMessageId = idGen.nextId();
+      final streamingProviderLabel = settings.provider.label;
+      final buffer = StringBuffer();
+      AssistantReply? completedReply;
+
+      await for (final event in service.streamReply(
+        prompt: text,
+        context: context,
+      )) {
+        if (requestToken != _activeRequestToken) return;
+
+        final failed = event.fold<bool>(
+          onSuccess: (streamEvent) {
+            switch (streamEvent) {
+              case AssistantStreamDelta(:final textChunk):
+                buffer.write(textChunk);
+                final partialMessage = ChatMessage(
+                  id: assistantMessageId,
+                  role: MessageRole.assistant,
+                  content: buffer.toString(),
+                  createdAt: ref.read(clockProvider)(),
+                  status: MessageStatus.streaming,
+                  providerLabel: streamingProviderLabel,
+                );
+                final partialConversation = updatedWithUser.copyWith(
+                  messages: <ChatMessage>[
+                    ...updatedWithUser.messages,
+                    partialMessage,
+                  ],
+                  updatedAt: partialMessage.createdAt,
+                );
+                state = state.copyWith(
+                  conversations: _upsertConversation(partialConversation),
+                  activeConversationId: partialConversation.id,
+                  isGenerating: true,
+                  clearError: true,
+                );
+              case AssistantStreamCompleted(:final reply):
+                buffer
+                  ..clear()
+                  ..write(reply.text);
+                completedReply = reply;
+            }
+            return false;
+          },
+          onFailure: (failure) {
+            final replyTime = ref.read(clockProvider)();
+            final errorMessage = ChatMessage(
+              id: assistantMessageId,
+              role: MessageRole.assistant,
+              content: failure.message,
+              createdAt: replyTime,
+              status: MessageStatus.error,
+              providerLabel: streamingProviderLabel,
+            );
+            final failedConversation = updatedWithUser.copyWith(
+              messages: <ChatMessage>[
+                ...updatedWithUser.messages,
+                errorMessage,
+              ],
+              updatedAt: replyTime,
+            );
+            state = state.copyWith(
+              conversations: _upsertConversation(failedConversation),
+              activeConversationId: failedConversation.id,
+              isGenerating: false,
+              errorMessage: errorMessage.content,
+            );
+            return true;
+          },
+        );
+        if (failed) {
+          await ref
+              .read(chatRepositoryProvider)
+              .saveConversations(state.conversations);
+          return;
+        }
+      }
+
+      if (requestToken != _activeRequestToken) return;
+
+      final reply = completedReply;
+      if (reply != null) {
+        final replyTime = ref.read(clockProvider)();
+        final badges = settings.autoCreateActions
+            ? await _executeActions(reply.actions)
+            : const <ExecutedActionBadge>[];
+        if (requestToken != _activeRequestToken) return;
+        final assistantMessage = ChatMessage(
+          id: assistantMessageId,
+          role: MessageRole.assistant,
+          content: reply.text,
+          createdAt: replyTime,
+          providerLabel: reply.providerLabel,
+          actionBadges: badges,
+        );
+        final finalizedConversation = updatedWithUser.copyWith(
+          messages: <ChatMessage>[
+            ...updatedWithUser.messages,
+            assistantMessage,
+          ],
+          updatedAt: replyTime,
+        );
+        state = state.copyWith(
+          conversations: _upsertConversation(finalizedConversation),
+          activeConversationId: finalizedConversation.id,
+          isGenerating: false,
+          clearError: true,
+        );
+        await ref
+            .read(chatRepositoryProvider)
+            .saveConversations(state.conversations);
+      }
+      return;
+    }
+
     final result = await service.generateReply(prompt: text, context: context);
 
     // Guard against stale async completion after switching/deleting thread.

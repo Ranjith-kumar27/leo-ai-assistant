@@ -63,14 +63,41 @@ enum ThemePreference {
   }
 }
 
+/// Supported UI localization preferences.
+enum AppLanguage {
+  system(id: 'system', label: 'System', locale: null),
+  english(id: 'en', label: 'English', locale: Locale('en')),
+  hindi(id: 'hi', label: 'हिन्दी', locale: Locale('hi')),
+  spanish(id: 'es', label: 'Español', locale: Locale('es'));
+
+  const AppLanguage({
+    required this.id,
+    required this.label,
+    required this.locale,
+  });
+
+  final String id;
+  final String label;
+  final Locale? locale;
+
+  static AppLanguage fromId(String? value) {
+    return AppLanguage.values.firstWhere(
+      (lang) => lang.id == value,
+      orElse: () => AppLanguage.system,
+    );
+  }
+}
+
 /// User preferences for Leo.
 final class AssistantSettings extends Equatable {
   const AssistantSettings({
     this.userName = 'Friend',
     this.provider = AiProvider.leoLocal,
     this.themePreference = ThemePreference.system,
+    this.language = AppLanguage.system,
     this.hasCompletedOnboarding = false,
     this.autoCreateActions = true,
+    this.streamResponses = true,
     this.geminiModel = 'gemini-2.0-flash',
     this.openAiModel = 'gpt-4o-mini',
   });
@@ -78,8 +105,10 @@ final class AssistantSettings extends Equatable {
   final String userName;
   final AiProvider provider;
   final ThemePreference themePreference;
+  final AppLanguage language;
   final bool hasCompletedOnboarding;
   final bool autoCreateActions;
+  final bool streamResponses;
   final String geminiModel;
   final String openAiModel;
 
@@ -87,8 +116,10 @@ final class AssistantSettings extends Equatable {
     String? userName,
     AiProvider? provider,
     ThemePreference? themePreference,
+    AppLanguage? language,
     bool? hasCompletedOnboarding,
     bool? autoCreateActions,
+    bool? streamResponses,
     String? geminiModel,
     String? openAiModel,
   }) {
@@ -96,9 +127,11 @@ final class AssistantSettings extends Equatable {
       userName: userName ?? this.userName,
       provider: provider ?? this.provider,
       themePreference: themePreference ?? this.themePreference,
+      language: language ?? this.language,
       hasCompletedOnboarding:
           hasCompletedOnboarding ?? this.hasCompletedOnboarding,
       autoCreateActions: autoCreateActions ?? this.autoCreateActions,
+      streamResponses: streamResponses ?? this.streamResponses,
       geminiModel: geminiModel ?? this.geminiModel,
       openAiModel: openAiModel ?? this.openAiModel,
     );
@@ -108,8 +141,10 @@ final class AssistantSettings extends Equatable {
     'userName': userName,
     'provider': provider.id,
     'themePreference': themePreference.id,
+    'language': language.id,
     'hasCompletedOnboarding': hasCompletedOnboarding,
     'autoCreateActions': autoCreateActions,
+    'streamResponses': streamResponses,
     'geminiModel': geminiModel,
     'openAiModel': openAiModel,
   };
@@ -125,8 +160,10 @@ final class AssistantSettings extends Equatable {
       themePreference: ThemePreference.fromId(
         json['themePreference'] as String?,
       ),
+      language: AppLanguage.fromId(json['language'] as String?),
       hasCompletedOnboarding: json['hasCompletedOnboarding'] == true,
       autoCreateActions: json['autoCreateActions'] as bool? ?? true,
+      streamResponses: json['streamResponses'] as bool? ?? true,
       geminiModel: (rawGemini == null || rawGemini.isEmpty)
           ? 'gemini-2.0-flash'
           : rawGemini,
@@ -141,8 +178,10 @@ final class AssistantSettings extends Equatable {
     userName,
     provider,
     themePreference,
+    language,
     hasCompletedOnboarding,
     autoCreateActions,
+    streamResponses,
     geminiModel,
     openAiModel,
   ];

@@ -3,6 +3,7 @@ import 'package:leo_ai_assistant/core/constants/app_constants.dart';
 import 'package:leo_ai_assistant/core/theme/app_colors.dart';
 import 'package:leo_ai_assistant/features/settings/domain/entities/assistant_settings.dart';
 import 'package:leo_ai_assistant/features/settings/presentation/controllers/settings_controller.dart';
+import 'package:leo_ai_assistant/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Settings screen for configuring Leo's name, theme, AI provider, and
@@ -92,16 +93,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsControllerProvider);
     final notifier = ref.read(settingsControllerProvider.notifier);
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
         padding: const EdgeInsets.all(AppConstants.spaceMd),
         children: <Widget>[
-          Text('Profile', style: theme.textTheme.labelLarge),
+          Text(l10n.settingsProfile, style: theme.textTheme.labelLarge),
           const SizedBox(height: 8),
           Card(
             child: Padding(
@@ -113,8 +115,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       controller: _nameController,
                       maxLength: 32,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'How Leo addresses you',
+                      decoration: InputDecoration(
+                        labelText: l10n.settingsNameLabel,
                         counterText: '',
                       ),
                     ),
@@ -129,7 +131,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       result.fold(
                         onSuccess: (_) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Name updated')),
+                            SnackBar(content: Text(l10n.settingsNameUpdated)),
                           );
                         },
                         onFailure: (failure) {
@@ -139,14 +141,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         },
                       );
                     },
-                    child: const Text('Save'),
+                    child: Text(l10n.settingsSave),
                   ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: AppConstants.spaceLg),
-          Text('AI Provider', style: theme.textTheme.labelLarge),
+          Text(l10n.settingsAiProvider, style: theme.textTheme.labelLarge),
           const SizedBox(height: 8),
           Card(
             child: RadioGroup<AiProvider>(
@@ -173,7 +175,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           const SizedBox(height: AppConstants.spaceLg),
-          Text('Encrypted API Keys', style: theme.textTheme.labelLarge),
+          Text(l10n.settingsApiKeys, style: theme.textTheme.labelLarge),
           const SizedBox(height: 8),
           Card(
             child: Column(
@@ -195,7 +197,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           const SizedBox(height: AppConstants.spaceLg),
-          Text('Appearance', style: theme.textTheme.labelLarge),
+          Text(l10n.settingsAppearance, style: theme.textTheme.labelLarge),
           const SizedBox(height: 8),
           SegmentedButton<ThemePreference>(
             segments: ThemePreference.values
@@ -211,16 +213,41 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 notifier.setThemePreference(selection.first),
           ),
           const SizedBox(height: AppConstants.spaceLg),
-          Text('Assistant Behavior', style: theme.textTheme.labelLarge),
+          Text(l10n.settingsLanguage, style: theme.textTheme.labelLarge),
+          const SizedBox(height: 8),
+          SegmentedButton<AppLanguage>(
+            segments: AppLanguage.values
+                .map(
+                  (lang) => ButtonSegment<AppLanguage>(
+                    value: lang,
+                    label: Text(lang.label),
+                  ),
+                )
+                .toList(growable: false),
+            selected: <AppLanguage>{settings.language},
+            onSelectionChanged: (selection) =>
+                notifier.setLanguage(selection.first),
+          ),
+          const SizedBox(height: AppConstants.spaceLg),
+          Text(l10n.settingsBehavior, style: theme.textTheme.labelLarge),
           const SizedBox(height: 8),
           Card(
-            child: SwitchListTile(
-              title: const Text('Auto-create tasks & notes'),
-              subtitle: const Text(
-                'Let Leo save tasks and notes directly from chat commands.',
-              ),
-              value: settings.autoCreateActions,
-              onChanged: notifier.setAutoCreateActions,
+            child: Column(
+              children: <Widget>[
+                SwitchListTile(
+                  title: Text(l10n.settingsAutoCreateTitle),
+                  subtitle: Text(l10n.settingsAutoCreateSubtitle),
+                  value: settings.autoCreateActions,
+                  onChanged: notifier.setAutoCreateActions,
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  title: Text(l10n.settingsStreamingTitle),
+                  subtitle: Text(l10n.settingsStreamingSubtitle),
+                  value: settings.streamResponses,
+                  onChanged: notifier.setStreamResponses,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: AppConstants.spaceLg),

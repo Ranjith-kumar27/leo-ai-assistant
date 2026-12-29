@@ -1,4 +1,5 @@
 import 'package:leo_ai_assistant/core/constants/app_constants.dart';
+import 'package:leo_ai_assistant/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Bottom message composer with send button, multiline expansion, and safe area padding.
@@ -49,6 +50,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final canSend = _hasText && !widget.isGenerating;
 
@@ -76,7 +78,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _submit(),
               decoration: InputDecoration(
-                hintText: 'Ask Leo anything...',
+                hintText: l10n.chatAskHint,
                 counterText: '',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppConstants.radiusLg),
@@ -106,7 +108,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
             height: 48,
             child: IconButton.filled(
               onPressed: canSend ? _submit : null,
-              tooltip: 'Send message',
+              tooltip: l10n.chatSendTooltip,
               style: IconButton.styleFrom(shape: const CircleBorder()),
               icon: widget.isGenerating
                   ? const SizedBox(

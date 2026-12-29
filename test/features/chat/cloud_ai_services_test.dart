@@ -156,5 +156,126 @@ void main() {
         'Bearer sk-test1234567890abcdef',
       );
     });
+
+    test('streams SSE token chunks and completes reply', () async {
+      final sseBody = [
+        'data: ${jsonEncode({
+          'choices': [
+            {
+              'delta': {'content': 'Hello '},
+            },
+          ],
+        })}',
+        '',
+        'data: ${jsonEncode({
+          'choices': [
+            {
+              'delta': {'content': 'world!'},
+            },
+          ],
+        })}',
+        '',
+        'data: [DONE]',
+        '',
+      ].join('\n');
+
+      registerFallbackValue(
+        http.Request('POST', Uri.parse('https://example.com')),
+      );
+      when(() => httpClient.send(any())).thenAnswer(
+        (_) async => http.StreamedResponse(
+          Stream<List<int>>.value(utf8.encode(sseBody)),
+          200,
+        ),
+      );
+
+      final service = OpenAiAiService(apiClient: apiClient, config: config);
+      final events = await service
+          .streamReply(
+            prompt: 'Hi',
+            context: buildContext(apiKey: 'sk-test1234567890abcdef'),
+          )
+          .toList();
+
+      expect(events.length, 3);
+      expect(
+        (events[0].valueOrNull as AssistantStreamDelta).textChunk,
+        'Hello ',
+      );
+      expect(
+        (events[1].valueOrNull as AssistantStreamDelta).textChunk,
+        'world!',
+      );
+      expect(
+        (events[2].valueOrNull as AssistantStreamCompleted).reply.text,
+        'Hello world!',
+      );
+    });
+  });
+
+  group('GeminiAiService streaming', () {
+    test('streams SSE token chunks from streamGenerateContent', () async {
+      http.BaseRequest? capturedRequest;
+      final sseBody = [
+        'data: ${jsonEncode({
+          'candidates': [
+            {
+              'content': {
+                'parts': [
+                  {'text': 'Hi '},
+                ],
+              },
+            },
+          ],
+        })}',
+        '',
+        'data: ${jsonEncode({
+          'candidates': [
+            {
+              'content': {
+                'parts': [
+                  {'text': 'Ranjith!'},
+                ],
+              },
+            },
+          ],
+        })}',
+        '',
+      ].join('\n');
+
+      registerFallbackValue(
+        http.Request('POST', Uri.parse('https://example.com')),
+      );
+      when(() => httpClient.send(any())).thenAnswer((invocation) async {
+        capturedRequest =
+            invocation.positionalArguments.first as http.BaseRequest;
+        return http.StreamedResponse(
+          Stream<List<int>>.value(utf8.encode(sseBody)),
+          200,
+        );
+      });
+
+      final service = GeminiAiService(apiClient: apiClient, config: config);
+      final events = await service
+          .streamReply(
+            prompt: 'Hi',
+            context: buildContext(apiKey: 'AIzaTestKey1234567890'),
+          )
+          .toList();
+
+      expect(
+        capturedRequest?.url.toString(),
+        contains(':streamGenerateContent?alt=sse'),
+      );
+      expect(
+        capturedRequest?.headers['x-goog-api-key'],
+        'AIzaTestKey1234567890',
+      );
+      expect(events.length, 3);
+      expect(
+        (events[2].valueOrNull as AssistantStreamCompleted).reply.text,
+        'Hi Ranjith!',
+      );
+    });
   });
 }

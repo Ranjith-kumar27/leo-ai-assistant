@@ -1,0 +1,37 @@
+{
+  "@@locale": "en",
+  "appTitle": "Leo",
+  "splashTagline": "Your Private AI Assistant",
+  "navLeo": "Leo",
+  "navTasks": "Tasks",
+  "navNotes": "Notes",
+  "navSettings": "Settings",
+  "chatAskHint": "Ask Leo anything...",
+  "chatSendTooltip": "Send message",
+  "chatHistoryTooltip": "Conversation history",
+  "chatNewTooltip": "New chat",
+  "chatSubtitle": "How can Leo help you stay focused today?",
+  "chatTryAsking": "Try asking",
+  "chatActiveEngine": "Active engine: {provider}",
+  "@chatActiveEngine": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTitle": "Settings",
+  "settingsProfile": "Profile",
+  "settingsNameLabel": "How Leo addresses you",
+  "settingsSave": "Save",
+  "settingsNameUpdated": "Name updated",
+  "settingsAiProvider": "AI Provider",
+  "settingsApiKeys": "Encrypted API Keys",
+  "settingsAppearance": "Appearance",
+  "settingsLanguage": "Language",
+  "settingsBehavior": "Assistant Behavior",
+  "settingsAutoCreateTitle": "Auto-create tasks & notes",
+  "settingsAutoCreateSubtitle": "Let Leo save tasks and notes directly from chat commands.",
+  "settingsStreamingTitle": "Stream cloud responses",
+  "settingsStreamingSubtitle": "Show Gemini and OpenAI replies token by token in real time."
+}

@@ -20,6 +20,7 @@ enum MessageRole {
 
 /// Delivery lifecycle state of a chat message.
 enum MessageStatus {
+  streaming('streaming'),
   sent('sent'),
   error('error');
 

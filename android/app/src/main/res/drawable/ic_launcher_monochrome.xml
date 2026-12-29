@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Diamond outer frame within adaptive icon safe zone (66dp diameter centered at 54,54) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,24 L84,54 L54,84 L24,54 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.5"
+        android:strokeLineJoin="round" />
+    <!-- Geometric L monogram -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M41,41 L48,41 L48,60 L64,60 L59.5,67 L41,67 Z" />
+    <!-- 4-point AI spark star -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M61,39 L63.2,45.8 L70,48 L63.2,50.2 L61,57 L58.8,50.2 L52,48 L58.8,45.8 Z" />
+</vector>
