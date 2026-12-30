@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:leo_ai_assistant/core/utils/id_generator.dart';
 import 'package:leo_ai_assistant/di/providers.dart';
 import 'package:leo_ai_assistant/features/tasks/domain/entities/task_item.dart';
+import 'package:leo_ai_assistant/features/tasks/domain/services/task_reminder_service.dart';
 import 'package:leo_ai_assistant/features/tasks/presentation/controllers/tasks_controller.dart';
 
 import '../../helpers/fake_local_storage.dart';
+import '../../helpers/fake_secret_store.dart';
 
 class _SeqIds implements IdGenerator {
   int _n = 0;
@@ -15,14 +17,22 @@ class _SeqIds implements IdGenerator {
 }
 
 void main() {
+  ProviderContainer buildContainer({FakeLocalStorage? storage}) {
+    return ProviderContainer(
+      overrides: [
+        localStorageProvider.overrideWithValue(storage ?? FakeLocalStorage()),
+        secretStoreProvider.overrideWithValue(FakeSecretStore()),
+        idGeneratorProvider.overrideWithValue(_SeqIds()),
+        taskReminderServiceProvider.overrideWithValue(
+          const NoOpTaskReminderService(),
+        ),
+      ],
+    );
+  }
+
   group('TasksController', () {
     test('rejects empty task titles', () async {
-      final container = ProviderContainer(
-        overrides: [
-          localStorageProvider.overrideWithValue(FakeLocalStorage()),
-          idGeneratorProvider.overrideWithValue(_SeqIds()),
-        ],
-      );
+      final container = buildContainer();
       addTearDown(container.dispose);
 
       final result = await container
@@ -36,12 +46,7 @@ void main() {
     test(
       'sorts open tasks by priority and supports toggling completion',
       () async {
-        final container = ProviderContainer(
-          overrides: [
-            localStorageProvider.overrideWithValue(FakeLocalStorage()),
-            idGeneratorProvider.overrideWithValue(_SeqIds()),
-          ],
-        );
+        final container = buildContainer();
         addTearDown(container.dispose);
 
         final notifier = container.read(tasksControllerProvider.notifier);
@@ -62,12 +67,7 @@ void main() {
 
     test('rolls back state when storage write fails', () async {
       final storage = FakeLocalStorage();
-      final container = ProviderContainer(
-        overrides: [
-          localStorageProvider.overrideWithValue(storage),
-          idGeneratorProvider.overrideWithValue(_SeqIds()),
-        ],
-      );
+      final container = buildContainer(storage: storage);
       addTearDown(container.dispose);
 
       storage.throwOnWrite = true;

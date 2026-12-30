@@ -7,18 +7,26 @@ import 'package:leo_ai_assistant/core/security/secret_store.dart';
 import 'package:leo_ai_assistant/core/storage/local_storage.dart';
 import 'package:leo_ai_assistant/core/utils/id_generator.dart';
 import 'package:leo_ai_assistant/features/chat/data/repositories/chat_repository_impl.dart';
+import 'package:leo_ai_assistant/features/chat/data/services/flutter_tts_service.dart';
 import 'package:leo_ai_assistant/features/chat/data/services/gemini_ai_service.dart';
 import 'package:leo_ai_assistant/features/chat/data/services/leo_local_ai_service.dart';
 import 'package:leo_ai_assistant/features/chat/data/services/openai_ai_service.dart';
+import 'package:leo_ai_assistant/features/chat/data/services/speech_voice_input_service.dart';
 import 'package:leo_ai_assistant/features/chat/domain/repositories/chat_repository.dart';
 import 'package:leo_ai_assistant/features/chat/domain/services/ai_assistant_service.dart';
+import 'package:leo_ai_assistant/features/chat/domain/services/voice_service.dart';
 import 'package:leo_ai_assistant/features/notes/data/repositories/note_repository_impl.dart';
 import 'package:leo_ai_assistant/features/notes/domain/repositories/note_repository.dart';
 import 'package:leo_ai_assistant/features/settings/data/repositories/settings_repository_impl.dart';
 import 'package:leo_ai_assistant/features/settings/domain/entities/assistant_settings.dart';
 import 'package:leo_ai_assistant/features/settings/domain/repositories/settings_repository.dart';
+import 'package:leo_ai_assistant/features/sync/data/services/firebase_rest_sync_backend.dart';
+import 'package:leo_ai_assistant/features/sync/data/services/sync_encryption_service.dart';
+import 'package:leo_ai_assistant/features/sync/domain/services/cloud_sync_backend.dart';
 import 'package:leo_ai_assistant/features/tasks/data/repositories/task_repository_impl.dart';
+import 'package:leo_ai_assistant/features/tasks/data/services/local_notification_reminder_service.dart';
 import 'package:leo_ai_assistant/features/tasks/domain/repositories/task_repository.dart';
+import 'package:leo_ai_assistant/features/tasks/domain/services/task_reminder_service.dart';
 
 final appConfigProvider = Provider<AppConfig>((ref) {
   return AppConfig.fromEnvironment();
@@ -107,6 +115,32 @@ final aiServiceResolverProvider =
         };
       };
     });
+
+final voiceInputServiceProvider = Provider<VoiceInputService>((ref) {
+  return SpeechVoiceInputService(logger: ref.watch(loggerProvider));
+});
+
+final textToSpeechServiceProvider = Provider<TextToSpeechService>((ref) {
+  final service = FlutterTtsService(logger: ref.watch(loggerProvider));
+  ref.onDispose(service.dispose);
+  return service;
+});
+
+final taskReminderServiceProvider = Provider<TaskReminderService>((ref) {
+  return LocalNotificationReminderService(logger: ref.watch(loggerProvider));
+});
+
+final syncEncryptionServiceProvider = Provider<SyncEncryptionService>((ref) {
+  return SyncEncryptionService();
+});
+
+final cloudSyncBackendProvider = Provider<CloudSyncBackend>((ref) {
+  return FirebaseRestSyncBackend(
+    config: ref.watch(appConfigProvider),
+    secretStore: ref.watch(secretStoreProvider),
+    logger: ref.watch(loggerProvider),
+  );
+});
 
 /// Clock abstraction for deterministic testing of time-dependent logic.
 final clockProvider = Provider<DateTime Function()>((ref) {

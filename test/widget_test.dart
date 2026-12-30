@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leo_ai_assistant/app.dart';
 import 'package:leo_ai_assistant/di/providers.dart';
+import 'package:leo_ai_assistant/features/tasks/domain/services/task_reminder_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers/fake_local_storage.dart';
@@ -19,6 +20,9 @@ void main() {
         overrides: [
           localStorageProvider.overrideWithValue(storage),
           secretStoreProvider.overrideWithValue(secretStore),
+          taskReminderServiceProvider.overrideWithValue(
+            const NoOpTaskReminderService(),
+          ),
         ],
         child: const LeoApp(),
       ),

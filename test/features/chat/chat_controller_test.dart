@@ -10,6 +10,7 @@ import 'package:leo_ai_assistant/features/chat/domain/entities/chat_message.dart
 import 'package:leo_ai_assistant/features/chat/domain/services/ai_assistant_service.dart';
 import 'package:leo_ai_assistant/features/chat/presentation/controllers/chat_controller.dart';
 import 'package:leo_ai_assistant/features/notes/presentation/controllers/notes_controller.dart';
+import 'package:leo_ai_assistant/features/tasks/domain/services/task_reminder_service.dart';
 import 'package:leo_ai_assistant/features/tasks/presentation/controllers/tasks_controller.dart';
 
 import '../../helpers/fake_local_storage.dart';
@@ -82,6 +83,9 @@ void main() {
         localStorageProvider.overrideWithValue(localStorage),
         secretStoreProvider.overrideWithValue(FakeSecretStore()),
         idGeneratorProvider.overrideWithValue(_SequenceIdGenerator()),
+        taskReminderServiceProvider.overrideWithValue(
+          const NoOpTaskReminderService(),
+        ),
         clockProvider.overrideWithValue(() => DateTime(2026, 12, 29, 12, 0)),
         if (customService != null)
           aiServiceResolverProvider.overrideWithValue((_) => customService),

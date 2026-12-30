@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leo_ai_assistant/core/constants/app_constants.dart';
 import 'package:leo_ai_assistant/core/theme/app_colors.dart';
+import 'package:leo_ai_assistant/di/providers.dart';
 import 'package:leo_ai_assistant/features/settings/domain/entities/assistant_settings.dart';
 import 'package:leo_ai_assistant/features/settings/presentation/controllers/settings_controller.dart';
+import 'package:leo_ai_assistant/features/sync/presentation/widgets/encrypted_sync_card.dart';
+import 'package:leo_ai_assistant/features/tasks/presentation/controllers/tasks_controller.dart';
 import 'package:leo_ai_assistant/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -247,9 +250,46 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   value: settings.streamResponses,
                   onChanged: notifier.setStreamResponses,
                 ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  title: const Text('Speak replies aloud (TTS)'),
+                  subtitle: const Text(
+                    'Automatically read Leo\'s new replies aloud.',
+                  ),
+                  value: settings.autoSpeakReplies,
+                  onChanged: notifier.setAutoSpeakReplies,
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  title: const Text('Task due-date reminders'),
+                  subtitle: const Text(
+                    'Schedule local notifications for open tasks with due dates.',
+                  ),
+                  value: settings.taskRemindersEnabled,
+                  onChanged: (enabled) async {
+                    await notifier.setTaskRemindersEnabled(enabled);
+                    final reminders = ref.read(taskReminderServiceProvider);
+                    if (enabled) {
+                      await reminders.requestPermission();
+                      await reminders.syncTasks(
+                        ref.read(tasksControllerProvider).items,
+                        now: ref.read(clockProvider)(),
+                      );
+                    } else {
+                      await reminders.cancelAllReminders();
+                    }
+                  },
+                ),
               ],
             ),
           ),
+          const SizedBox(height: AppConstants.spaceLg),
+          Text(
+            'Encrypted Backup & Cloud Sync',
+            style: theme.textTheme.labelLarge,
+          ),
+          const SizedBox(height: 8),
+          const EncryptedSyncCard(),
           const SizedBox(height: AppConstants.spaceLg),
           Center(
             child: Text(

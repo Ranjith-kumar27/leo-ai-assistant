@@ -98,6 +98,8 @@ final class AssistantSettings extends Equatable {
     this.hasCompletedOnboarding = false,
     this.autoCreateActions = true,
     this.streamResponses = true,
+    this.autoSpeakReplies = false,
+    this.taskRemindersEnabled = true,
     this.geminiModel = 'gemini-2.0-flash',
     this.openAiModel = 'gpt-4o-mini',
   });
@@ -109,6 +111,8 @@ final class AssistantSettings extends Equatable {
   final bool hasCompletedOnboarding;
   final bool autoCreateActions;
   final bool streamResponses;
+  final bool autoSpeakReplies;
+  final bool taskRemindersEnabled;
   final String geminiModel;
   final String openAiModel;
 
@@ -120,6 +124,8 @@ final class AssistantSettings extends Equatable {
     bool? hasCompletedOnboarding,
     bool? autoCreateActions,
     bool? streamResponses,
+    bool? autoSpeakReplies,
+    bool? taskRemindersEnabled,
     String? geminiModel,
     String? openAiModel,
   }) {
@@ -132,6 +138,8 @@ final class AssistantSettings extends Equatable {
           hasCompletedOnboarding ?? this.hasCompletedOnboarding,
       autoCreateActions: autoCreateActions ?? this.autoCreateActions,
       streamResponses: streamResponses ?? this.streamResponses,
+      autoSpeakReplies: autoSpeakReplies ?? this.autoSpeakReplies,
+      taskRemindersEnabled: taskRemindersEnabled ?? this.taskRemindersEnabled,
       geminiModel: geminiModel ?? this.geminiModel,
       openAiModel: openAiModel ?? this.openAiModel,
     );
@@ -145,6 +153,8 @@ final class AssistantSettings extends Equatable {
     'hasCompletedOnboarding': hasCompletedOnboarding,
     'autoCreateActions': autoCreateActions,
     'streamResponses': streamResponses,
+    'autoSpeakReplies': autoSpeakReplies,
+    'taskRemindersEnabled': taskRemindersEnabled,
     'geminiModel': geminiModel,
     'openAiModel': openAiModel,
   };
@@ -164,6 +174,8 @@ final class AssistantSettings extends Equatable {
       hasCompletedOnboarding: json['hasCompletedOnboarding'] == true,
       autoCreateActions: json['autoCreateActions'] as bool? ?? true,
       streamResponses: json['streamResponses'] as bool? ?? true,
+      autoSpeakReplies: json['autoSpeakReplies'] as bool? ?? false,
+      taskRemindersEnabled: json['taskRemindersEnabled'] as bool? ?? true,
       geminiModel: (rawGemini == null || rawGemini.isEmpty)
           ? 'gemini-2.0-flash'
           : rawGemini,
@@ -182,6 +194,8 @@ final class AssistantSettings extends Equatable {
     hasCompletedOnboarding,
     autoCreateActions,
     streamResponses,
+    autoSpeakReplies,
+    taskRemindersEnabled,
     geminiModel,
     openAiModel,
   ];

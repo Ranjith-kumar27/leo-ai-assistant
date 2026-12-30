@@ -9,10 +9,15 @@ abstract final class AppConstants {
   static const String keyConversations = 'leo.conversations.v1';
   static const String keyTasks = 'leo.tasks.v1';
   static const String keyNotes = 'leo.notes.v1';
+  static const String keySyncMeta = 'leo.sync.meta.v1';
 
   // Secure storage keys (Keychain / Android Keystore)
   static const String secureKeyOpenAi = 'leo.secret.openai_api_key';
   static const String secureKeyGemini = 'leo.secret.gemini_api_key';
+  static const String secureKeySyncPassphrase = 'leo.secret.sync_passphrase';
+  static const String secureKeySyncRefreshToken =
+      'leo.secret.sync_refresh_token';
+  static const String secureKeyFirebaseApiKey = 'leo.secret.firebase_api_key';
 
   // Input & context limits
   static const int maxMessageLength = 4000;

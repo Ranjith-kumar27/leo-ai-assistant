@@ -4,6 +4,7 @@ import 'package:leo_ai_assistant/core/constants/app_constants.dart';
 import 'package:leo_ai_assistant/core/errors/failure.dart';
 import 'package:leo_ai_assistant/core/result/result.dart';
 import 'package:leo_ai_assistant/di/providers.dart';
+import 'package:leo_ai_assistant/features/settings/presentation/controllers/settings_controller.dart';
 import 'package:leo_ai_assistant/features/tasks/domain/entities/task_item.dart';
 
 /// Filter chips shown on the Tasks screen.
@@ -107,6 +108,9 @@ final class TasksController extends Notifier<TasksState> {
 
     final nextList = <TaskItem>[item, ...state.items];
     final persistResult = await _persist(nextList);
+    if (persistResult.isSuccess) {
+      await _scheduleReminderIfEnabled(item);
+    }
     return persistResult.map((_) => item);
   }
 
@@ -117,44 +121,79 @@ final class TasksController extends Notifier<TasksState> {
         ValidationFailure(message: 'Task title cannot be empty.'),
       );
     }
+    final sanitized = updated.copyWith(
+      title: trimmed,
+      notes: updated.notes.trim(),
+    );
     final nextList = state.items
-        .map(
-          (item) => item.id == updated.id
-              ? updated.copyWith(title: trimmed, notes: updated.notes.trim())
-              : item,
-        )
+        .map((item) => item.id == updated.id ? sanitized : item)
         .toList(growable: false);
-    return _persist(nextList);
+    final result = await _persist(nextList);
+    if (result.isSuccess) {
+      await _scheduleReminderIfEnabled(sanitized);
+    }
+    return result;
   }
 
-  Future<Result<void>> toggleComplete(String taskId) {
+  Future<Result<void>> toggleComplete(String taskId) async {
     final now = ref.read(clockProvider)();
+    TaskItem? changed;
     final nextList = state.items
         .map((item) {
           if (item.id != taskId) return item;
           final willComplete = !item.isCompleted;
-          return item.copyWith(
+          changed = item.copyWith(
             isCompleted: willComplete,
             completedAt: willComplete ? now : null,
             clearCompletedAt: !willComplete,
           );
+          return changed!;
         })
         .toList(growable: false);
-    return _persist(nextList);
+    final result = await _persist(nextList);
+    if (result.isSuccess && changed != null) {
+      await _scheduleReminderIfEnabled(changed!);
+    }
+    return result;
   }
 
-  Future<Result<void>> deleteTask(String taskId) {
+  Future<Result<void>> deleteTask(String taskId) async {
     final nextList = state.items
         .where((item) => item.id != taskId)
         .toList(growable: false);
-    return _persist(nextList);
+    final result = await _persist(nextList);
+    if (result.isSuccess) {
+      await ref.read(taskReminderServiceProvider).cancelTaskReminder(taskId);
+    }
+    return result;
   }
 
-  Future<Result<void>> clearCompleted() {
+  Future<Result<void>> clearCompleted() async {
+    final removedIds = state.items
+        .where((item) => item.isCompleted)
+        .map((item) => item.id)
+        .toList(growable: false);
     final nextList = state.items
         .where((item) => !item.isCompleted)
         .toList(growable: false);
-    return _persist(nextList);
+    final result = await _persist(nextList);
+    if (result.isSuccess) {
+      final reminders = ref.read(taskReminderServiceProvider);
+      for (final id in removedIds) {
+        await reminders.cancelTaskReminder(id);
+      }
+    }
+    return result;
+  }
+
+  Future<void> _scheduleReminderIfEnabled(TaskItem task) async {
+    final enabled = ref.read(settingsControllerProvider).taskRemindersEnabled;
+    final reminders = ref.read(taskReminderServiceProvider);
+    if (!enabled) {
+      await reminders.cancelTaskReminder(task.id);
+      return;
+    }
+    await reminders.scheduleTaskReminder(task, now: ref.read(clockProvider)());
   }
 
   Future<Result<void>> _persist(List<TaskItem> nextItems) async {
