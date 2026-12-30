@@ -8,6 +8,10 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Leo</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Leo uses the microphone when you tap the voice button to speak your message.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Leo converts your spoken message into text so you can chat hands-free.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleExecutable</key>

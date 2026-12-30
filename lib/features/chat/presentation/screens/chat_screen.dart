@@ -5,6 +5,7 @@ import 'package:leo_ai_assistant/core/router/app_router.dart';
 import 'package:leo_ai_assistant/core/utils/date_formatter.dart';
 import 'package:leo_ai_assistant/features/chat/domain/entities/chat_message.dart';
 import 'package:leo_ai_assistant/features/chat/presentation/controllers/chat_controller.dart';
+import 'package:leo_ai_assistant/features/chat/presentation/controllers/voice_controller.dart';
 import 'package:leo_ai_assistant/features/chat/presentation/widgets/chat_input_bar.dart';
 import 'package:leo_ai_assistant/features/chat/presentation/widgets/conversation_history_sheet.dart';
 import 'package:leo_ai_assistant/features/chat/presentation/widgets/leo_avatar.dart';
@@ -70,6 +71,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final chatState = ref.watch(chatControllerProvider);
+    final voiceState = ref.watch(voiceControllerProvider);
     final settings = ref.watch(settingsControllerProvider);
     final messages = chatState.activeMessages;
     final isStreamingBubble =
@@ -78,6 +80,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         messages.last.status == MessageStatus.streaming;
     final showTypingIndicator = chatState.isGenerating && !isStreamingBubble;
 
+    ref.listen<String?>(
+      voiceControllerProvider.select((state) => state.errorMessage),
+      (previous, next) {
+        if (next != null && next != previous) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(next)));
+          ref.read(voiceControllerProvider.notifier).clearError();
+        }
+      },
+    );
     ref.listen<int>(
       chatControllerProvider.select((state) => state.activeMessages.length),
       (previous, next) {
@@ -171,6 +184,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       final message = messages[index];
                       return MessageBubble(
                         message: message,
+                        isSpeaking: voiceState.isSpeakingMessage(message.id),
+                        onSpeakTap: !message.isUser && !message.isError
+                            ? () => ref
+                                  .read(voiceControllerProvider.notifier)
+                                  .toggleSpeakMessage(
+                                    messageId: message.id,
+                                    text: message.content,
+                                  )
+                            : null,
                         onActionTap: (actionType) {
                           if (actionType == 'task_created') {
                             context.go(AppRoutes.tasks);
@@ -184,6 +206,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ),
           ChatInputBar(
             isGenerating: chatState.isGenerating,
+            isListening: voiceState.isListening,
+            onToggleVoice: (onTranscript) => ref
+                .read(voiceControllerProvider.notifier)
+                .toggleListening(onTranscript: onTranscript),
             onSend: (text) =>
                 ref.read(chatControllerProvider.notifier).sendMessage(text),
           ),

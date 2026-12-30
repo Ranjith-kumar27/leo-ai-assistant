@@ -9,10 +9,18 @@ import 'package:material_ui/material_ui.dart';
 /// Displays a single user or Leo assistant message with rich inline bold text,
 /// executed action badges, error styling, and copy-to-clipboard support.
 class MessageBubble extends StatelessWidget {
-  const MessageBubble({required this.message, this.onActionTap, super.key});
+  const MessageBubble({
+    required this.message,
+    this.onActionTap,
+    this.isSpeaking = false,
+    this.onSpeakTap,
+    super.key,
+  });
 
   final ChatMessage message;
   final void Function(String actionType)? onActionTap;
+  final bool isSpeaking;
+  final VoidCallback? onSpeakTap;
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +133,25 @@ class MessageBubble extends StatelessWidget {
                     ),
                     if (!isUser && !message.isError) ...<Widget>[
                       const SizedBox(width: 6),
+                      if (onSpeakTap != null) ...<Widget>[
+                        InkWell(
+                          onTap: onSpeakTap,
+                          borderRadius: BorderRadius.circular(6),
+                          child: Padding(
+                            padding: const EdgeInsets.all(2),
+                            child: Icon(
+                              isSpeaking
+                                  ? Icons.stop_circle_outlined
+                                  : Icons.volume_up_outlined,
+                              size: 14,
+                              color: isSpeaking
+                                  ? theme.colorScheme.secondary
+                                  : theme.textTheme.labelSmall?.color,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
                       InkWell(
                         onTap: () async {
                           await Clipboard.setData(

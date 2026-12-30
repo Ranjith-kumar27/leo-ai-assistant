@@ -28,6 +28,8 @@ final class AppConfig {
     this.geminiBaseUrl = 'https://generativelanguage.googleapis.com/v1beta',
     this.defaultOpenAiModel = 'gpt-4o-mini',
     this.defaultGeminiModel = 'gemini-2.0-flash',
+    this.firebaseProjectId = '',
+    this.firebaseApiKey = '',
   });
 
   /// Constructs configuration from `--dart-define` compile-time values.
@@ -60,6 +62,8 @@ final class AppConfig {
         'GEMINI_MODEL',
         defaultValue: 'gemini-2.0-flash',
       ),
+      firebaseProjectId: const String.fromEnvironment('FIREBASE_PROJECT_ID'),
+      firebaseApiKey: const String.fromEnvironment('FIREBASE_API_KEY'),
     );
   }
 
@@ -75,6 +79,10 @@ final class AppConfig {
   final String geminiBaseUrl;
   final String defaultOpenAiModel;
   final String defaultGeminiModel;
+  final String firebaseProjectId;
+  final String firebaseApiKey;
 
   bool get isProduction => environment == AppEnvironment.prod;
+  bool get isFirebaseSyncConfigured =>
+      firebaseProjectId.trim().isNotEmpty && firebaseApiKey.trim().isNotEmpty;
 }

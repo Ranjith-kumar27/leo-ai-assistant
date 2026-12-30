@@ -162,9 +162,37 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) automati
 
 - [x] Streaming token-by-token responses for Gemini & OpenAI (with Settings toggle)
 - [x] Localization (`ARB` / `flutter_localizations` — English, Hindi, Spanish)
-- [ ] Voice input (speech-to-text) & spoken replies (text-to-speech)
-- [ ] Local push notifications for task due-date reminders
-- [ ] Encrypted cloud sync option (user opt-in; requires backend service)
+- [x] Voice input (speech-to-text) & spoken replies (text-to-speech)
+- [x] Local push notifications for task due-date reminders
+- [x] Opt-in encrypted backup & cloud sync (client-side AES-256-GCM + Firebase Auth/Firestore REST adapter; pass `FIREBASE_PROJECT_ID` and `FIREBASE_API_KEY` via `--dart-define` to enable cloud sync)
+
+---
+
+## Optional Firebase Encrypted Cloud Sync
+
+No custom backend server is required. Leo encrypts tasks, notes, and chat history on device with **PBKDF2-HMAC-SHA256 + AES-256-GCM** before uploading only the ciphertext envelope to `users/{uid}/leo_sync/snapshot` in Cloud Firestore (API keys and passphrases are never uploaded).
+
+Pass your Firebase project credentials at build time:
+
+```bash
+flutter build apk --release \
+  --dart-define=APP_ENV=prod \
+  --dart-define=FIREBASE_PROJECT_ID=your-project-id \
+  --dart-define=FIREBASE_API_KEY=your-firebase-web-api-key
+```
+
+Recommended Firestore security rules:
+
+```text
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/leo_sync/{docId} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
 
 ---
 

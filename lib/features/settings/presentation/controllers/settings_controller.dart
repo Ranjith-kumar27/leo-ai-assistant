@@ -50,6 +50,14 @@ final class SettingsController extends Notifier<AssistantSettings> {
     return _persist(state.copyWith(streamResponses: enabled));
   }
 
+  Future<Result<void>> setAutoSpeakReplies(bool enabled) {
+    return _persist(state.copyWith(autoSpeakReplies: enabled));
+  }
+
+  Future<Result<void>> setTaskRemindersEnabled(bool enabled) {
+    return _persist(state.copyWith(taskRemindersEnabled: enabled));
+  }
+
   Future<Result<void>> updateModels({
     String? geminiModel,
     String? openAiModel,

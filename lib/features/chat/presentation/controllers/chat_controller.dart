@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leo_ai_assistant/core/constants/app_constants.dart';
@@ -6,6 +8,7 @@ import 'package:leo_ai_assistant/features/chat/domain/entities/assistant_action.
 import 'package:leo_ai_assistant/features/chat/domain/entities/chat_message.dart';
 import 'package:leo_ai_assistant/features/chat/domain/entities/conversation.dart';
 import 'package:leo_ai_assistant/features/chat/domain/services/ai_assistant_service.dart';
+import 'package:leo_ai_assistant/features/chat/presentation/controllers/voice_controller.dart';
 import 'package:leo_ai_assistant/features/notes/presentation/controllers/notes_controller.dart';
 import 'package:leo_ai_assistant/features/settings/domain/entities/assistant_settings.dart';
 import 'package:leo_ai_assistant/features/settings/presentation/controllers/settings_controller.dart';
@@ -313,6 +316,16 @@ final class ChatController extends Notifier<ChatState> {
         await ref
             .read(chatRepositoryProvider)
             .saveConversations(state.conversations);
+        if (settings.autoSpeakReplies) {
+          unawaited(
+            ref
+                .read(voiceControllerProvider.notifier)
+                .speakMessage(
+                  messageId: assistantMessage.id,
+                  text: assistantMessage.content,
+                ),
+          );
+        }
       }
       return;
     }
@@ -364,6 +377,16 @@ final class ChatController extends Notifier<ChatState> {
     await ref
         .read(chatRepositoryProvider)
         .saveConversations(state.conversations);
+    if (settings.autoSpeakReplies && !assistantMessage.isError) {
+      unawaited(
+        ref
+            .read(voiceControllerProvider.notifier)
+            .speakMessage(
+              messageId: assistantMessage.id,
+              text: assistantMessage.content,
+            ),
+      );
+    }
   }
 
   Future<List<ExecutedActionBadge>> _executeActions(

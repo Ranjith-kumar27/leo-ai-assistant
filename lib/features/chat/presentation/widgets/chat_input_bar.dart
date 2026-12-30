@@ -2,16 +2,21 @@ import 'package:leo_ai_assistant/core/constants/app_constants.dart';
 import 'package:leo_ai_assistant/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Bottom message composer with send button, multiline expansion, and safe area padding.
+/// Bottom message composer with voice dictation, send button, multiline
+/// expansion, and safe area padding.
 class ChatInputBar extends StatefulWidget {
   const ChatInputBar({
     required this.isGenerating,
     required this.onSend,
+    this.isListening = false,
+    this.onToggleVoice,
     super.key,
   });
 
   final bool isGenerating;
   final Future<void> Function(String text) onSend;
+  final bool isListening;
+  final Future<void> Function(ValueChanged<String> onTranscript)? onToggleVoice;
 
   @override
   State<ChatInputBar> createState() => _ChatInputBarState();
@@ -48,6 +53,14 @@ class _ChatInputBarState extends State<ChatInputBar> {
     await widget.onSend(text);
   }
 
+  void _applyTranscript(String transcript) {
+    if (!mounted) return;
+    _controller.value = TextEditingValue(
+      text: transcript,
+      selection: TextSelection.collapsed(offset: transcript.length),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -68,6 +81,32 @@ class _ChatInputBarState extends State<ChatInputBar> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
+          if (widget.onToggleVoice != null) ...<Widget>[
+            SizedBox(
+              width: 44,
+              height: 48,
+              child: IconButton(
+                tooltip: widget.isListening ? 'Stop listening' : 'Voice input',
+                onPressed: widget.isGenerating
+                    ? null
+                    : () => widget.onToggleVoice!(_applyTranscript),
+                style: widget.isListening
+                    ? IconButton.styleFrom(
+                        backgroundColor: theme.colorScheme.error.withValues(
+                          alpha: 0.16,
+                        ),
+                        foregroundColor: theme.colorScheme.error,
+                      )
+                    : null,
+                icon: Icon(
+                  widget.isListening
+                      ? Icons.stop_circle_rounded
+                      : Icons.mic_rounded,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+          ],
           Expanded(
             child: TextField(
               controller: _controller,
@@ -78,7 +117,9 @@ class _ChatInputBarState extends State<ChatInputBar> {
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _submit(),
               decoration: InputDecoration(
-                hintText: l10n.chatAskHint,
+                hintText: widget.isListening
+                    ? 'Listening...'
+                    : l10n.chatAskHint,
                 counterText: '',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppConstants.radiusLg),
