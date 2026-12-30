@@ -155,7 +155,12 @@ final class SyncController extends Notifier<SyncState> {
           .read(syncEncryptionServiceProvider)
           .decrypt(envelope: envelope, passphrase: passphrase);
       final snapshot = SyncSnapshot.fromJsonString(plaintext);
-      await _applySnapshot(snapshot);
+      final applyResult = await _applySnapshot(snapshot);
+      if (applyResult.isFailure) {
+        final failure = applyResult.failureOrNull!;
+        state = state.copyWith(isBusy: false, statusMessage: failure.message);
+        return Err<void>(failure);
+      }
       await _saveMetadata(lastSyncedAt: snapshot.exportedAt);
       state = state.copyWith(
         isBusy: false,
@@ -202,7 +207,7 @@ final class SyncController extends Notifier<SyncState> {
 
   Future<void> signOut() async {
     await ref.read(cloudSyncBackendProvider).signOut();
-    await _saveMetadata(signedInEmail: '');
+    await _saveMetadata(clearEmail: true);
     state = state.copyWith(clearEmail: true, statusMessage: 'Signed out.');
   }
 
@@ -238,7 +243,15 @@ final class SyncController extends Notifier<SyncState> {
               .read(syncEncryptionServiceProvider)
               .decrypt(envelope: remote, passphrase: passphrase);
           final snapshot = SyncSnapshot.fromJsonString(plaintext);
-          await _applySnapshot(snapshot);
+          final applyResult = await _applySnapshot(snapshot);
+          if (applyResult.isFailure) {
+            final failure = applyResult.failureOrNull!;
+            state = state.copyWith(
+              isBusy: false,
+              statusMessage: failure.message,
+            );
+            return Err<void>(failure);
+          }
           await _saveMetadata(lastSyncedAt: remote.updatedAt);
           state = state.copyWith(
             isBusy: false,
@@ -308,27 +321,43 @@ final class SyncController extends Notifier<SyncState> {
     );
   }
 
-  Future<void> _applySnapshot(SyncSnapshot snapshot) async {
-    await ref.read(taskRepositoryProvider).saveTasks(snapshot.tasks);
-    await ref.read(noteRepositoryProvider).saveNotes(snapshot.notes);
-    await ref
+  /// Persists every repository slice and returns the first failure without
+  /// invalidating live controllers if any write fails.
+  Future<Result<void>> _applySnapshot(SyncSnapshot snapshot) async {
+    final tasksResult = await ref
+        .read(taskRepositoryProvider)
+        .saveTasks(snapshot.tasks);
+    if (tasksResult.isFailure) return tasksResult;
+
+    final notesResult = await ref
+        .read(noteRepositoryProvider)
+        .saveNotes(snapshot.notes);
+    if (notesResult.isFailure) return notesResult;
+
+    final chatsResult = await ref
         .read(chatRepositoryProvider)
         .saveConversations(snapshot.conversations);
-    await ref
+    if (chatsResult.isFailure) return chatsResult;
+
+    final settingsResult = await ref
         .read(settingsRepositoryProvider)
         .saveSettings(snapshot.settings.copyWith(hasCompletedOnboarding: true));
+    if (settingsResult.isFailure) return settingsResult;
+
     ref
       ..invalidate(tasksControllerProvider)
       ..invalidate(notesControllerProvider)
       ..invalidate(chatControllerProvider)
       ..invalidate(settingsControllerProvider);
+    return const Success<void>(null);
   }
 
   Future<void> _saveMetadata({
     String? signedInEmail,
+    bool clearEmail = false,
     DateTime? lastSyncedAt,
   }) async {
-    final nextEmail = signedInEmail == ''
+    final nextEmail = clearEmail
         ? null
         : (signedInEmail ?? state.signedInEmail);
     final meta = SyncMetadata(

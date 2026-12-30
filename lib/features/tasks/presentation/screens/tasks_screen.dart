@@ -57,6 +57,18 @@ class TasksScreen extends ConsumerWidget {
     final visibleTasks = state.filteredItems;
     final theme = Theme.of(context);
 
+    ref.listen<String?>(
+      tasksControllerProvider.select((s) => s.reminderNotice),
+      (previous, next) {
+        if (next != null && next != previous) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(next)));
+          notifier.clearReminderNotice();
+        }
+      },
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Tasks'),

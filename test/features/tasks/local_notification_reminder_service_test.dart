@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leo_ai_assistant/features/tasks/data/services/local_notification_reminder_service.dart';
 import 'package:leo_ai_assistant/features/tasks/domain/entities/task_item.dart';
+import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 
 void main() {
   final now = DateTime(2026, 12, 30, 8, 0);
@@ -69,6 +71,26 @@ void main() {
         ),
         isNull,
       );
+    });
+
+    test('preserves local wall-clock fields inside target tz.Location', () {
+      tz_data.initializeTimeZones();
+      final kolkata = tz.getLocation('Asia/Kolkata');
+      final localDue = DateTime(2026, 12, 31, 9, 0);
+
+      final scheduled = LocalNotificationReminderService.toLocalTzDateTime(
+        localDue,
+        location: kolkata,
+      );
+
+      expect(scheduled.location, kolkata);
+      expect(scheduled.year, 2026);
+      expect(scheduled.month, 12);
+      expect(scheduled.day, 31);
+      expect(scheduled.hour, 9);
+      expect(scheduled.minute, 0);
+      expect(scheduled.toUtc().hour, 3);
+      expect(scheduled.toUtc().minute, 30);
     });
   });
 }

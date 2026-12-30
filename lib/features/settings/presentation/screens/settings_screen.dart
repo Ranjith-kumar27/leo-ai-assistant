@@ -267,15 +267,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   value: settings.taskRemindersEnabled,
                   onChanged: (enabled) async {
-                    await notifier.setTaskRemindersEnabled(enabled);
                     final reminders = ref.read(taskReminderServiceProvider);
                     if (enabled) {
-                      await reminders.requestPermission();
+                      final permResult = await reminders.requestPermission();
+                      final granted = permResult.valueOrNull ?? false;
+                      if (!granted) {
+                        await notifier.setTaskRemindersEnabled(false);
+                        await reminders.cancelAllReminders();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              permResult.failureOrNull?.message ?? 'Notification permission denied. Enable notifications in system settings.',
+                            ),
+                          ),
+                        );
+                        return;
+                      }
+                      await notifier.setTaskRemindersEnabled(true);
                       await reminders.syncTasks(
                         ref.read(tasksControllerProvider).items,
                         now: ref.read(clockProvider)(),
                       );
                     } else {
+                      await notifier.setTaskRemindersEnabled(false);
                       await reminders.cancelAllReminders();
                     }
                   },

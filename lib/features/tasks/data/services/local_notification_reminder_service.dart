@@ -49,11 +49,58 @@ final class LocalNotificationReminderService implements TaskReminderService {
     return target.isAfter(now) ? target : null;
   }
 
+  /// Converts a local wall-clock [localTime] into a [tz.TZDateTime] preserving
+  /// local wall-clock fields inside [location] (defaults to `tz.local`).
+  static tz.TZDateTime toLocalTzDateTime(
+    DateTime localTime, {
+    tz.Location? location,
+  }) {
+    final target = localTime.isUtc ? localTime.toLocal() : localTime;
+    return tz.TZDateTime(
+      location ?? tz.local,
+      target.year,
+      target.month,
+      target.day,
+      target.hour,
+      target.minute,
+      target.second,
+      target.millisecond,
+    );
+  }
+
+  /// Configures `tz.local` to match the device timezone offset (preferring an
+  /// exact abbreviation/name match) so wall-clock reminders fire at the right
+  /// local time instead of falling back to UTC.
+  static void configureLocalTimeZone({DateTime? referenceNow}) {
+    final now = referenceNow ?? DateTime.now();
+    final targetOffset = now.timeZoneOffset;
+    final targetName = now.timeZoneName;
+
+    tz.Location? exactMatch;
+    tz.Location? offsetMatch;
+
+    for (final location in tz.timeZoneDatabase.locations.values) {
+      final sample = tz.TZDateTime.from(now.toUtc(), location);
+      if (sample.timeZoneOffset != targetOffset) continue;
+      if (sample.timeZoneName == targetName) {
+        exactMatch = location;
+        break;
+      }
+      offsetMatch ??= location;
+    }
+
+    final resolved = exactMatch ?? offsetMatch;
+    if (resolved != null) {
+      tz.setLocalLocation(resolved);
+    }
+  }
+
   @override
   Future<void> initialize() async {
     if (_initialized) return;
     try {
       tz_data.initializeTimeZones();
+      configureLocalTimeZone();
       const androidSettings = AndroidInitializationSettings(
         '@mipmap/ic_launcher',
       );
@@ -135,7 +182,7 @@ final class LocalNotificationReminderService implements TaskReminderService {
     }
 
     try {
-      final scheduledDate = tz.TZDateTime.from(reminderTime.toUtc(), tz.UTC);
+      final scheduledDate = toLocalTzDateTime(reminderTime);
       const details = NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,

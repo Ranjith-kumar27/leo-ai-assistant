@@ -5,6 +5,7 @@ import 'package:leo_ai_assistant/core/errors/failure.dart';
 import 'package:leo_ai_assistant/core/result/result.dart';
 import 'package:leo_ai_assistant/di/providers.dart';
 import 'package:leo_ai_assistant/features/settings/presentation/controllers/settings_controller.dart';
+import 'package:leo_ai_assistant/features/tasks/data/services/local_notification_reminder_service.dart';
 import 'package:leo_ai_assistant/features/tasks/domain/entities/task_item.dart';
 
 /// Filter chips shown on the Tasks screen.
@@ -19,10 +20,15 @@ enum TaskFilter {
 
 /// Immutable state snapshot for the Tasks feature.
 final class TasksState extends Equatable {
-  const TasksState({required this.items, this.filter = TaskFilter.active});
+  const TasksState({
+    required this.items,
+    this.filter = TaskFilter.active,
+    this.reminderNotice,
+  });
 
   final List<TaskItem> items;
   final TaskFilter filter;
+  final String? reminderNotice;
 
   int get openCount => items.where((item) => !item.isCompleted).length;
   int get completedCount => items.where((item) => item.isCompleted).length;
@@ -51,15 +57,23 @@ final class TasksState extends Equatable {
     return filtered;
   }
 
-  TasksState copyWith({List<TaskItem>? items, TaskFilter? filter}) {
+  TasksState copyWith({
+    List<TaskItem>? items,
+    TaskFilter? filter,
+    String? reminderNotice,
+    bool clearReminderNotice = false,
+  }) {
     return TasksState(
       items: items ?? this.items,
       filter: filter ?? this.filter,
+      reminderNotice: clearReminderNotice
+          ? null
+          : (reminderNotice ?? this.reminderNotice),
     );
   }
 
   @override
-  List<Object?> get props => <Object?>[items, filter];
+  List<Object?> get props => <Object?>[items, filter, reminderNotice];
 }
 
 /// Manages task CRUD operations with local persistence and rollback on error.
@@ -72,6 +86,10 @@ final class TasksController extends Notifier<TasksState> {
 
   void setFilter(TaskFilter filter) {
     state = state.copyWith(filter: filter);
+  }
+
+  void clearReminderNotice() {
+    state = state.copyWith(clearReminderNotice: true);
   }
 
   Future<Result<TaskItem>> addTask({
@@ -189,11 +207,36 @@ final class TasksController extends Notifier<TasksState> {
   Future<void> _scheduleReminderIfEnabled(TaskItem task) async {
     final enabled = ref.read(settingsControllerProvider).taskRemindersEnabled;
     final reminders = ref.read(taskReminderServiceProvider);
+    final now = ref.read(clockProvider)();
     if (!enabled) {
       await reminders.cancelTaskReminder(task.id);
       return;
     }
-    await reminders.scheduleTaskReminder(task, now: ref.read(clockProvider)());
+
+    // Only prompt for runtime notification permission when a future reminder
+    // is actually going to be scheduled.
+    final hasFutureReminder =
+        LocalNotificationReminderService.resolveReminderTime(task, now: now) !=
+        null;
+    if (!hasFutureReminder) {
+      await reminders.cancelTaskReminder(task.id);
+      return;
+    }
+
+    final permissionResult = await reminders.requestPermission();
+    final granted = permissionResult.valueOrNull ?? false;
+    if (!granted) {
+      await ref
+          .read(settingsControllerProvider.notifier)
+          .setTaskRemindersEnabled(false);
+      await reminders.cancelAllReminders();
+      state = state.copyWith(
+        reminderNotice: permissionResult.failureOrNull?.message ?? 'Notification permission denied. Task reminders have been turned off.',
+      );
+      return;
+    }
+
+    await reminders.scheduleTaskReminder(task, now: now);
   }
 
   Future<Result<void>> _persist(List<TaskItem> nextItems) async {
